@@ -236,6 +236,8 @@ const sess = {
 };
 const mb = b => (b / 1048576).toFixed(b > 104857600 ? 0 : 1).replace(".", ",") + " МБ";
 const day = d => d ? new Date(d).toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" }) : "";
+const num = n => Number(n).toLocaleString("ru-RU");
+const dlWord = n => ({ one: "скачивание", few: "скачивания" })[new Intl.PluralRules("ru").select(n)] || "скачиваний";
 function msg(el, text, kind) { el.textContent = text || ""; el.className = "msg" + (kind ? " " + kind : ""); }
 
 async function api(path, opts = {}, token) {
@@ -281,8 +283,10 @@ async function loadReleases() {
     return;
   }
   const L = releases[0];
+  const counted = releases.filter(r => Number.isFinite(r.downloads));
+  const total = counted.reduce((s, r) => s + r.downloads, 0);
   $("facts").innerHTML = L
-    ? `<div class="fact"><b>${esc(L.version)}</b><span>актуальная версия</span></div><div class="fact"><b>${esc(day(L.date).replace(/ г\.$/, ""))}</b><span>дата выхода</span></div><div class="fact"><b>${esc(mb(L.size))}</b><span>размер файла</span></div>`
+    ? `<div class="fact"><b>${esc(L.version)}</b><span>актуальная версия</span></div><div class="fact"><b>${esc(day(L.date).replace(/ г\.$/, ""))}</b><span>дата выхода</span></div><div class="fact"><b>${esc(mb(L.size))}</b><span>размер файла</span></div>` + (counted.length ? `<div class="fact"><b>${esc(num(total))}</b><span>${dlWord(total)}</span></div>` : "")
     : `<div class="fact"><b>—</b><span>версий пока нет</span></div>`;
   renderReleases();
   renderUser();
@@ -290,7 +294,7 @@ async function loadReleases() {
 function renderReleases() {
   $("rels").innerHTML = releases.length ? releases.map((r, i) => `
     <article class="rel">
-      <div><div class="v">${esc(r.version)}</div><div class="meta">${esc(day(r.date))} · ${esc(mb(r.size))}</div>${i === 0 ? '<span class="tag">Актуальная</span>' : ""}
+      <div><div class="v">${esc(r.version)}</div><div class="meta">${esc(day(r.date))} · ${esc(mb(r.size))}${Number.isFinite(r.downloads) ? `<br>${esc(num(r.downloads))} ${dlWord(r.downloads)}` : ""}</div>${i === 0 ? '<span class="tag">Актуальная</span>' : ""}
       ${userToken && i > 0 ? `<div style="margin-top:14px"><button class="btn o s" data-dl="${esc(r.tag)}">Скачать ${esc(r.version)}</button></div>` : ""}</div>
       <div class="md">${md(r.notes)}</div>
     </article>`).join("") : '<p class="empty">Версий пока нет.</p>';
